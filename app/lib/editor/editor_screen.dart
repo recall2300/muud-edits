@@ -1743,7 +1743,7 @@ class _StartHero extends StatelessWidget {
         onTap: onTap,
         splashColor: Colors.white.withValues(alpha: 0.06),
         highlightColor: Colors.white.withValues(alpha: 0.04),
-        child: Container(
+        child: Ink(
           height: compact ? 188 : 164,
           decoration: const BoxDecoration(
             gradient: LinearGradient(

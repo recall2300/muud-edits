@@ -399,7 +399,9 @@ ThemeData buildEditorTheme() {
         surfaceContainerHighest: EditorSurfaces.raised,
         primary: EditorSurfaces.accent,
         onPrimary: EditorText.onAccent,
-        outline: EditorSurfaces.divider,
+        // 스위치·입력칸 테두리는 보이되, 구분선(divider)은 더 옅은 토큰을 쓴다.
+        outline: EditorPalette.outlineStrong,
+        outlineVariant: EditorPalette.outline,
         error: EditorSurfaces.danger,
       );
 
