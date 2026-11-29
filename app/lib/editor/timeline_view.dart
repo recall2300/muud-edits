@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -9,14 +10,15 @@ import '../models.dart';
 import '../theme.dart';
 
 const double _gutterWidth = 112;
-const double _compactRailWidth = 48;
+const double _compactRailWidth = 32;
 const double _rowHeight = 44;
 const double _rowGap = 6;
 const double _rulerHeight = 26;
-const double _subtitleLaneHeight = 30;
+const double _subtitleLaneHeight = 26;
 const double _rightPad = 28;
 const double _handleWidth = 14;
 const double _toolbarHeight = 30;
+const double _clipRadius = 8;
 
 /// 클립의 어느 부분을 잡았는가.
 enum ClipZone {
@@ -348,6 +350,13 @@ class _TimelineViewState extends State<TimelineView> {
         continue;
       }
       final TrackView track = state.tracks[index];
+      if (metrics.compact) {
+        // 좌은 레일에는 ~30px 아이콘 배지만 있다. 배지를 누르면 그 트랙의
+        // 작은 시트(음소거·숨김·잠금)가 올라온다 — 12px 아이콘 3개를
+        // 손가락으로 맞히게 하지 않는다.
+        unawaited(_openTrackSheet(track));
+        return;
+      }
       for (final TrackToggle toggle in TrackToggle.values) {
         if (!metrics
             .toggleRect(index, toggle)
@@ -355,18 +364,127 @@ class _TimelineViewState extends State<TimelineView> {
             .contains(local)) {
           continue;
         }
-        widget.controller.apply(
-          Commands.setTrackState(
-            trackId: track.id,
-            muted: toggle == TrackToggle.mute ? !track.muted : null,
-            hidden: toggle == TrackToggle.hide ? !track.hidden : null,
-            locked: toggle == TrackToggle.lock ? !track.locked : null,
-          ),
-        );
+        _toggleTrack(track, toggle);
         return;
       }
       return;
     }
+  }
+
+  void _toggleTrack(TrackView track, TrackToggle toggle) {
+    widget.controller.apply(
+      Commands.setTrackState(
+        trackId: track.id,
+        muted: toggle == TrackToggle.mute ? !track.muted : null,
+        hidden: toggle == TrackToggle.hide ? !track.hidden : null,
+        locked: toggle == TrackToggle.lock ? !track.locked : null,
+      ),
+    );
+  }
+
+  /// 좌은 화면: 트랙 하나의 상태를 시트에서 바꾼다.
+  ///
+  /// 시트는 [EditorController] 를 직접 구독하지 않고, 열린 시점의 값을 넣고
+  /// 누를 때마다 커맨드를 보낸다(상태는 부모 타임라인이 다시 그린다).
+  Future<void> _openTrackSheet(TrackView track) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: EditorSurfaces.panel,
+      shape: const RoundedRectangleBorder(borderRadius: EditorRadius.xlTop),
+      builder: (BuildContext context) {
+        Widget row({
+          required IconData icon,
+          required String label,
+          required String hint,
+          required bool value,
+          required TrackToggle toggle,
+        }) {
+          return ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: EditorSpacing.lg,
+            ),
+            leading: Icon(icon, size: 18, color: EditorText.secondary),
+            title: Text(label, style: EditorText.bodyStrong),
+            subtitle: Text(hint, style: EditorText.caption),
+            trailing: Switch(
+              value: value,
+              onChanged: (_) {
+                _toggleTrack(track, toggle);
+                Navigator.of(context).pop();
+              },
+            ),
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  EditorSpacing.lg,
+                  EditorSpacing.md,
+                  EditorSpacing.lg,
+                  EditorSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: EditorSpacing.md),
+                        decoration: const BoxDecoration(
+                          color: Color(0x38FFFFFF),
+                          borderRadius: EditorRadius.pillAll,
+                        ),
+                      ),
+                    ),
+                    Text(track.name, style: EditorText.display),
+                    const SizedBox(height: EditorSpacing.xxs),
+                    const Text(
+                      '이 트랙의 소리·표시를 바꿉니다',
+                      style: EditorText.caption,
+                    ),
+                  ],
+                ),
+              ),
+              row(
+                icon: track.muted
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
+                label: '음소거',
+                hint: '트랙 소리를 끕니다',
+                value: track.muted,
+                toggle: TrackToggle.mute,
+              ),
+              row(
+                icon: track.hidden
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                label: '숨김',
+                hint: '프리뷰·내보내기에서 가립니다',
+                value: track.hidden,
+                toggle: TrackToggle.hide,
+              ),
+              row(
+                icon: track.locked
+                    ? Icons.lock_rounded
+                    : Icons.lock_open_rounded,
+                label: '잠금',
+                hint: '클립 이동·트림을 막습니다',
+                value: track.locked,
+                toggle: TrackToggle.lock,
+              ),
+              const SizedBox(height: EditorSpacing.md),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   // -------------------------------------------------------------------- build
@@ -748,17 +866,17 @@ class TimelineMetrics {
       Rect.fromLTWH(laneLeft, topForTrack(index), contentWidth, _rowHeight);
 
   /// 거터의 트랙 토글 아이콘 위치(그리기와 히트 테스트가 같은 값을 쓴다).
+  ///
+  /// 넓은 화면 전용이다. 좌은 화면은 [railBadgeRect] 를 쓴다.
   Rect toggleRect(int index, TrackToggle toggle) {
-    if (compact) {
-      // 좁은 레일: 3개 토글을 15px 간격으로 한 줄에 둔다.
-      final double top = topForTrack(index) + _rowHeight - 17;
-      final double left = 2 + toggle.index * 15;
-      return Rect.fromLTWH(left, top, 14, 16);
-    }
     final double top = topForTrack(index) + _rowHeight - 20;
     final double left = 26 + toggle.index * 24;
     return Rect.fromLTWH(left, top, 20, 16);
   }
+
+  /// 좌은 레일의 트랙 배지(종류 아이콘) 사각형. 배지를 누르면 트랙 메뉴가 열린다.
+  Rect railBadgeRect(int index) =>
+      Rect.fromLTWH(4, topForTrack(index) + (_rowHeight - 24) / 2, 24, 24);
 
   /// 좌표에 있는 클립과 잡은 지점(없으면 null).
   ({TrackView track, ClipView clip, ClipZone zone})? hitTestClip(
@@ -881,74 +999,97 @@ class _TimelinePainter extends CustomPainter {
   }
 
   void _paintTrackLanes(Canvas canvas) {
-    final Paint gutter = Paint()..color = EditorPalette.surface;
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, metrics.railWidth, metrics.height),
-      gutter,
-    );
-
     for (int index = 0; index < state.tracks.length; index++) {
       final TrackView track = state.tracks[index];
       final Rect lane = metrics.laneRect(index);
-      final Paint lanePaint = Paint()..color = EditorPalette.surfaceHigh;
+      // 트랙 바탕은 선이 아니라 아주 옅은 면이다(블랙 위에서 행만 읽힌다).
       canvas.drawRRect(
-        RRect.fromRectAndRadius(lane, const Radius.circular(6)),
-        lanePaint,
+        RRect.fromRectAndRadius(lane, const Radius.circular(_clipRadius)),
+        Paint()..color = const Color(0xFF0F0F11),
       );
 
-      if (track.kind == 'video') {
-        final Paint stripe = Paint()..color = EditorPalette.videoTrack;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(lane.left, lane.top, 3, lane.height),
-            const Radius.circular(2),
-          ),
-          stripe,
-        );
+      if (metrics.compact) {
+        _paintRailBadge(canvas, index, track);
+        continue;
       }
 
       final Color accent = EditorPalette.forTrackKind(track.kind);
-      final Paint dot = Paint()..color = accent;
-      if (metrics.compact) {
-        // Edits 스타일: 긴 이름 대신 색 점만 남긴다(레이블은 클립이 말한다).
-        canvas.drawCircle(Offset(14, lane.top + 14), 4.5, dot);
-      } else {
-        canvas.drawCircle(Offset(14, lane.top + 12), 4, dot);
-        _drawText(
-          canvas,
-          track.name,
-          Offset(26, lane.top + 5),
-          metrics.railWidth - 34,
-          TextStyle(
-            color: track.hidden ? EditorPalette.textMuted : EditorPalette.text,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        );
-      }
+      canvas.drawCircle(
+        Offset(14, lane.top + 14),
+        3.5,
+        Paint()..color = accent,
+      );
+      _drawText(
+        canvas,
+        track.name,
+        Offset(24, lane.top + 7),
+        metrics.railWidth - 32,
+        TextStyle(
+          color: track.hidden ? EditorPalette.textMuted : EditorPalette.text,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
+        ),
+      );
 
-      // 트랙 상토글: 음소거 · 숨김 · 잠금
+      // 트랙 상태 토글: 음소거 · 숨김 · 잠금(넓은 화면만).
       _paintToggle(
         canvas,
         metrics.toggleRect(index, TrackToggle.mute),
-        track.muted ? '🔇' : '🔊',
+        track.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
         active: track.muted,
       );
       _paintToggle(
         canvas,
         metrics.toggleRect(index, TrackToggle.hide),
-        track.hidden ? '🙈' : '👁',
+        track.hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
         active: track.hidden,
       );
       _paintToggle(
         canvas,
         metrics.toggleRect(index, TrackToggle.lock),
-        track.locked ? '🔒' : '🔓',
+        track.locked ? Icons.lock_rounded : Icons.lock_open_rounded,
         active: track.locked,
       );
     }
 
     _paintAddClipButton(canvas);
+  }
+
+  /// 좁은 화면 레일의 트랙 배지 — 종류 아이콘 하나(누르면 트랙 메뉴).
+  ///
+  /// 음소거·숨김·잠금이 켜져 있으면 아이콘을 그 상태로 바꿔 배지에서 바로
+  /// 읽히게 한다(숨은 상태를 텍스트 없이도 알 수 있게).
+  void _paintRailBadge(Canvas canvas, int index, TrackView track) {
+    final Rect badge = metrics.railBadgeRect(index);
+    final bool flagged = track.muted || track.hidden || track.locked;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(badge, const Radius.circular(6)),
+      Paint()
+        ..color = flagged
+            ? EditorPalette.text.withValues(alpha: 0.10)
+            : const Color(0xFF151518),
+    );
+    final IconData icon = track.locked
+        ? Icons.lock_rounded
+        : (track.hidden
+              ? Icons.visibility_off_rounded
+              : (track.muted
+                    ? Icons.volume_off_rounded
+                    : switch (track.kind) {
+                        'audio' => Icons.graphic_eq_rounded,
+                        'overlay' => Icons.layers_rounded,
+                        _ => Icons.movie_rounded,
+                      }));
+    _drawGlyph(
+      canvas,
+      icon,
+      badge.center,
+      14,
+      flagged
+          ? EditorPalette.text
+          : EditorPalette.forTrackKind(track.kind).withValues(alpha: 0.9),
+    );
   }
 
   /// 비디오 트랙 끝의 `+` — 바로 미디어를 더할 수 있다.
@@ -957,19 +1098,21 @@ class _TimelinePainter extends CustomPainter {
     if (rect.isEmpty || rect.left > metrics.width) {
       return;
     }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(6)),
-      Paint()..color = EditorPalette.surfaceRaised,
+    canvas.drawCircle(
+      rect.center,
+      rect.width / 2,
+      Paint()..color = const Color(0xFF1C1C1F),
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(0.5), const Radius.circular(6)),
+    canvas.drawCircle(
+      rect.center,
+      rect.width / 2 - 0.5,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = EditorPalette.outlineStrong,
+        ..color = EditorPalette.text.withValues(alpha: 0.12),
     );
     final Paint plus = Paint()
-      ..color = EditorPalette.textSecondary
+      ..color = EditorPalette.text
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
     final Offset center = rect.center;
@@ -988,22 +1131,40 @@ class _TimelinePainter extends CustomPainter {
   void _paintToggle(
     Canvas canvas,
     Rect rect,
-    String glyph, {
+    IconData icon, {
     required bool active,
   }) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-      Paint()
-        ..color = active
-            ? EditorPalette.accent.withValues(alpha: 0.22)
-            : EditorPalette.background.withValues(alpha: 0.35),
+    if (active) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(5)),
+        Paint()..color = EditorPalette.text.withValues(alpha: 0.14),
+      );
+    }
+    _drawGlyph(
+      canvas,
+      icon,
+      rect.center,
+      13,
+      active ? EditorPalette.text : EditorPalette.textMuted,
     );
+  }
+
+  /// MaterialIcons 글리프를 캔버스에 그린다(이모지 아이콘 대신).
+  void _drawGlyph(
+    Canvas canvas,
+    IconData icon,
+    Offset center,
+    double size,
+    Color color,
+  ) {
     final TextPainter painter = TextPainter(
       text: TextSpan(
-        text: glyph,
+        text: String.fromCharCode(icon.codePoint),
         style: TextStyle(
-          fontSize: 9,
-          color: active ? EditorPalette.text : EditorPalette.textMuted,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontSize: size,
+          color: color,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -1011,8 +1172,8 @@ class _TimelinePainter extends CustomPainter {
     painter.paint(
       canvas,
       Offset(
-        rect.center.dx - painter.width / 2,
-        rect.center.dy - painter.height / 2,
+        center.dx - painter.width / 2,
+        center.dy - painter.height / 2,
       ),
     );
   }
@@ -1042,92 +1203,266 @@ class _TimelinePainter extends CustomPainter {
         }
         final Rect rect = Rect.fromLTRB(
           visibleLeft,
-          lane.top + 4,
+          lane.top + 3,
           math.max(visibleRight, visibleLeft + 2),
-          lane.bottom - 4,
+          lane.bottom - 3,
         );
-
-        final Color base = EditorPalette.forClipKind(clip.kind);
-        final Paint fill = Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              base.withValues(alpha: clip.enabled ? 0.95 : 0.35),
-              base.withValues(alpha: clip.enabled ? 0.65 : 0.2),
-            ],
-          ).createShader(rect);
-
         final RRect rounded = RRect.fromRectAndRadius(
           rect,
-          const Radius.circular(5),
+          const Radius.circular(_clipRadius),
         );
-        canvas.drawRRect(rounded, fill);
+
+        canvas.save();
+        canvas.clipRRect(rounded);
+        _paintClipBody(canvas, clip, rect);
+        _paintEdgeScrim(canvas, rect);
+        canvas.restore();
 
         final bool selected = clip.id == selectedClipId;
+        // 선택 테두리: Edits 처럼 선명한 흰색(포인트 컬러는 조절 UI 에만).
         if (selected) {
           canvas.drawRRect(
-            rounded.deflate(0.5),
+            rounded.deflate(1),
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.2
-              ..color = EditorPalette.accent,
+              ..strokeWidth = 2
+              ..color = EditorPalette.text,
           );
-          // 양쪽 트림 핸들(잡기 쉬운 사각 손잡이)
-          final Paint handle = Paint()..color = Colors.white;
+          _paintTrimHandles(canvas, rect);
+        } else if (dragging) {
           canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(rect.left + 1.5, rect.center.dy - 10, 4, 20),
-              const Radius.circular(2),
-            ),
-            handle,
-          );
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(rect.right - 5.5, rect.center.dy - 10, 4, 20),
-              const Radius.circular(2),
-            ),
-            handle,
-          );
-        }
-        if (dragging) {
-          canvas.drawRRect(
-            rounded.deflate(0.5),
+            rounded.deflate(1),
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.4
-              ..color = EditorPalette.accent,
+              ..color = EditorPalette.text.withValues(alpha: 0.65),
           );
         }
 
-        // 클립 이름 + 길이
+        // 클립 이름 + 길이(상단 그라디언트 위).
         if (rect.width > 28) {
           _drawText(
             canvas,
             clip.label,
-            Offset(rect.left + 6, rect.top + 5),
-            rect.width - 12,
+            Offset(rect.left + 8, rect.top + 6),
+            rect.width - 16,
             const TextStyle(
               color: Colors.white,
               fontSize: 11,
               fontWeight: FontWeight.w600,
+              letterSpacing: -0.1,
             ),
           );
-          if (rect.height > 26 && rect.width > 70) {
+          if (rect.height > 26 && rect.width > 74) {
+            final String timecode = formatTimecode(durationMs);
+            final String suffix = (speed - 1).abs() < 0.01
+                ? ''
+                : ' · ${speed.toStringAsFixed(2)}x';
             _drawText(
               canvas,
-              '${formatTimecode(durationMs)}${(speed - 1).abs() < 0.01 ? '' : ' · ${speed.toStringAsFixed(2)}x'}',
-              Offset(rect.left + 6, rect.top + 20),
-              rect.width - 12,
+              '$timecode$suffix',
+              Offset(rect.left + 8, rect.bottom - 16),
+              rect.width - 16,
               TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
+                color: Colors.white.withValues(alpha: 0.7),
                 fontSize: 9,
+                fontWeight: FontWeight.w500,
               ),
             );
           }
         }
       }
     }
+  }
+
+  /// 클립 몸통 — 종류마다 "어떤 재료인지"가 보이게 그린다.
+  ///
+  /// * 영상·사진: 필름 스트립(프레임 칸) + 상단 라벨용 그라디언트
+  /// * 오디오: 웨이브폼
+  /// * 텍스트: 보라색 판 + 문구 줄
+  void _paintClipBody(Canvas canvas, ClipView clip, Rect rect) {
+    final double strength = clip.enabled ? 1.0 : 0.42;
+    switch (clip.kind) {
+      case 'audio':
+        _paintLayeredRect(
+          canvas,
+          rect,
+          <Color>[
+            EditorPalette.audioTrack.withValues(alpha: 0.85 * strength),
+            EditorPalette.audioTrack.withValues(alpha: 0.45 * strength),
+          ],
+        );
+        _paintWaveform(canvas, clip, rect);
+      case 'text':
+        _paintLayeredRect(
+          canvas,
+          rect,
+          <Color>[
+            EditorPalette.overlayTrack.withValues(alpha: 0.75 * strength),
+            EditorPalette.overlayTrack.withValues(alpha: 0.38 * strength),
+          ],
+        );
+      case 'image':
+        _paintLayeredRect(
+          canvas,
+          rect,
+          <Color>[
+            const Color(0xFF2C3A55).withValues(alpha: strength),
+            const Color(0xFF141A26).withValues(alpha: strength),
+          ],
+        );
+        _paintFilmStrip(canvas, clip, rect);
+      default:
+        _paintLayeredRect(
+          canvas,
+          rect,
+          <Color>[
+            const Color(0xFF343941).withValues(alpha: strength),
+            const Color(0xFF1A1C20).withValues(alpha: strength),
+          ],
+        );
+        _paintFilmStrip(canvas, clip, rect);
+    }
+  }
+
+  void _paintLayeredRect(Canvas canvas, Rect rect, List<Color> colors) {
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(rect),
+    );
+  }
+
+  /// 라벨과 길이 글씨가 프레임 칸·파형 위에서도 읽히도록 가장자리를 어둡힌다.
+  void _paintEdgeScrim(Canvas canvas, Rect rect) {
+    final double topBand = math.min(20, rect.height * 0.55);
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top, rect.width, topBand),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Colors.black.withValues(alpha: 0.45),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(rect.left, rect.top, rect.width, topBand)),
+    );
+    final double bottomBand = math.min(14, rect.height * 0.4);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        rect.left,
+        rect.bottom - bottomBand,
+        rect.width,
+        bottomBand,
+      ),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[
+            Colors.black.withValues(alpha: 0.42),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromLTWH(
+            rect.left,
+            rect.bottom - bottomBand,
+            rect.width,
+            bottomBand,
+          ),
+        ),
+    );
+  }
+
+  /// 필름 스트립 — 아래쪽에 프레임 칸을 늘어놓고, 위쪽은 라벨이 읽히게 어둡힌다.
+  void _paintFilmStrip(Canvas canvas, ClipView clip, Rect rect) {
+    final double bandTop = rect.top + math.max(20, rect.height * 0.38);
+    if (rect.bottom - bandTop < 6) {
+      return;
+    }
+    const double cell = 18;
+    int cellIndex = 0;
+    for (double x = rect.left; x < rect.right - 1; x += cell) {
+      final double width = math.min(cell - 3, rect.right - x - 1);
+      if (width >= 3) {
+        final double light = 0.07 + 0.16 * _hashUnit(clip.id, cellIndex);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + 1.5, bandTop, width, rect.bottom - bandTop - 1.5),
+            const Radius.circular(2),
+          ),
+          Paint()..color = Colors.white.withValues(alpha: light),
+        );
+      }
+      cellIndex++;
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top, rect.width, 22),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Colors.black.withValues(alpha: 0.34),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(rect.left, rect.top, rect.width, 22)),
+    );
+  }
+
+  /// 오디오 클립의 웨이브폼(중앙 기준 상하 대칭 막대).
+  void _paintWaveform(Canvas canvas, ClipView clip, Rect rect) {
+    final double mid = rect.center.dy;
+    final double maxAmplitude = math.max(3, rect.height / 2 - 6);
+    final Paint bar = Paint()
+      ..color = Colors.white.withValues(alpha: 0.42)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    int index = 0;
+    for (double x = rect.left + 4; x < rect.right - 2; x += 3.5) {
+      final double unit = _hashUnit('${clip.id}-wave', index);
+      final double amplitude = maxAmplitude * (0.16 + 0.84 * unit * unit);
+      canvas.drawLine(
+        Offset(x, mid - amplitude),
+        Offset(x, mid + amplitude),
+        bar,
+      );
+      index++;
+    }
+  }
+
+  /// 선택된 클립 양 끝의 캡슐형 트림 핸들.
+  void _paintTrimHandles(Canvas canvas, Rect rect) {
+    final Paint handle = Paint()..color = EditorPalette.text;
+    final double height = math.min(22, rect.height - 8);
+    final double top = rect.center.dy - height / 2;
+    for (final double left in <double>[rect.left + 3.5, rect.right - 9]) {
+      final RRect capsule = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, top, 5.5, height),
+        const Radius.circular(2.75),
+      );
+      // 흰 선택 테두리 위에서도 핸들이 따로 보이게 얇은 어두운 테를 둘러 준다.
+      canvas.drawRRect(
+        capsule.inflate(0.9),
+        Paint()..color = Colors.black.withValues(alpha: 0.45),
+      );
+      canvas.drawRRect(capsule, handle);
+    }
+  }
+
+  /// id 로부터 0..1 사이의 고정된 값(매 프레임 흔들리지 않게).
+  double _hashUnit(String seed, int index) {
+    int hash = 0x811C9DC5;
+    for (final int unit in seed.codeUnits) {
+      hash = (hash ^ unit) * 0x01000193 & 0x7FFFFFFF;
+    }
+    hash = (hash * 1103515245 + index * 7919 + 12345) & 0x7FFFFFFF;
+    return (hash % 1000) / 999;
   }
 
   void _paintSubtitleLane(Canvas canvas) {
@@ -1142,19 +1477,23 @@ class _TimelinePainter extends CustomPainter {
       _subtitleLaneHeight,
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(lane, const Radius.circular(6)),
-      Paint()..color = EditorPalette.surfaceHigh.withValues(alpha: 0.6),
+      RRect.fromRectAndRadius(lane, const Radius.circular(_clipRadius)),
+      Paint()..color = const Color(0xFF0B0B0D),
     );
     _drawText(
       canvas,
       '자막',
-      Offset(metrics.compact ? 4 : 26, top + 8),
-      metrics.railWidth - 32,
-      const TextStyle(color: EditorPalette.textMuted, fontSize: 10),
+      Offset(metrics.compact ? 4 : 24, top + 7),
+      metrics.railWidth - 30,
+      TextStyle(
+        color: EditorPalette.textMuted.withValues(alpha: 0.85),
+        fontSize: metrics.compact ? 8.5 : 10,
+        fontWeight: FontWeight.w500,
+      ),
     );
 
     final Paint itemPaint = Paint()
-      ..color = EditorPalette.subtitleTrack.withValues(alpha: 0.8);
+      ..color = EditorPalette.subtitleTrack.withValues(alpha: 0.72);
     for (final SubtitleView item in state.subtitles) {
       final double left = metrics.xForTime(item.startMs);
       final double right = metrics.xForTime(item.endMs);
@@ -1163,43 +1502,39 @@ class _TimelinePainter extends CustomPainter {
       }
       final Rect rect = Rect.fromLTRB(
         math.max(left, metrics.laneLeft),
-        top + 5,
+        top + 4,
         math.min(right, metrics.width),
-        top + _subtitleLaneHeight - 5,
+        top + _subtitleLaneHeight - 4,
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
         itemPaint,
       );
       if (rect.width > 40) {
         _drawText(
           canvas,
           item.text,
-          Offset(rect.left + 4, rect.top + 3),
-          rect.width - 8,
-          const TextStyle(color: Colors.black87, fontSize: 9),
+          Offset(rect.left + 5, rect.top + 3),
+          rect.width - 10,
+          const TextStyle(
+            color: Color(0xFF17130A),
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+          ),
         );
       }
     }
   }
 
   void _paintRuler(Canvas canvas) {
-    final Paint rulerBg = Paint()..color = EditorPalette.surface;
-    canvas.drawRect(
-      Rect.fromLTWH(
-        metrics.railWidth,
-        0,
-        metrics.width - metrics.railWidth,
-        _rulerHeight,
-      ),
-      rulerBg,
-    );
-
     final int step = metrics.tickStepMs();
     final int first = (metrics.scrollMs / step).floor() * step;
     final int last = (metrics.scrollMs + metrics.visibleSpanMs).ceil() + step;
-    final Paint tick = Paint()
-      ..color = EditorPalette.outline
+    final Paint major = Paint()
+      ..color = EditorPalette.text.withValues(alpha: 0.22)
+      ..strokeWidth = 1;
+    final Paint minor = Paint()
+      ..color = EditorPalette.text.withValues(alpha: 0.10)
       ..strokeWidth = 1;
 
     for (int ms = math.max(0, first); ms <= last; ms += step) {
@@ -1208,16 +1543,29 @@ class _TimelinePainter extends CustomPainter {
         continue;
       }
       canvas.drawLine(
-        Offset(x, _rulerHeight - 8),
+        Offset(x, _rulerHeight - 7),
         Offset(x, _rulerHeight),
-        tick,
+        major,
       );
+      // 중간 지점에 짧은 눈금을 하나 더 둡다 — 숫자 사이 간격이 읽힘다.
+      final double halfX = metrics.xForTime(ms + step ~/ 2);
+      if (halfX >= metrics.railWidth && halfX <= metrics.width) {
+        canvas.drawLine(
+          Offset(halfX, _rulerHeight - 4),
+          Offset(halfX, _rulerHeight),
+          minor,
+        );
+      }
       _drawText(
         canvas,
         _shortTime(ms),
-        Offset(x + 3, 5),
+        Offset(x + 4, 4),
         60,
-        const TextStyle(color: EditorPalette.textMuted, fontSize: 9),
+        TextStyle(
+          color: EditorPalette.textMuted.withValues(alpha: 0.8),
+          fontSize: 9,
+          fontWeight: FontWeight.w500,
+        ),
       );
     }
   }
@@ -1228,7 +1576,10 @@ class _TimelinePainter extends CustomPainter {
       '미디어를 추가하면 여기에 클립이 표시됩니다',
       Offset(metrics.laneLeft + 44, _rulerHeight + 8),
       metrics.contentWidth - 32,
-      const TextStyle(color: EditorPalette.textMuted, fontSize: 11),
+      TextStyle(
+        color: EditorPalette.textMuted.withValues(alpha: 0.9),
+        fontSize: 11,
+      ),
     );
   }
 
@@ -1295,15 +1646,17 @@ class _PlayheadPainter extends CustomPainter {
     }
     final Paint line = Paint()
       ..color = EditorPalette.playhead
-      ..strokeWidth = 1.5;
-    canvas.drawLine(Offset(x, 0), Offset(x, metrics.height), line);
+      ..strokeWidth = 1.6;
+    canvas.drawLine(Offset(x, 6), Offset(x, metrics.height), line);
 
-    final Path knob = Path()
-      ..moveTo(x - 5, 0)
-      ..lineTo(x + 5, 0)
-      ..lineTo(x, 8)
-      ..close();
-    canvas.drawPath(knob, Paint()..color = EditorPalette.playhead);
+    // 타임라인 상단의 작은 흰손잡이(스크럽 지점이 바로 보이게).
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x - 4.5, 1, 9, 10),
+        const Radius.circular(3),
+      ),
+      Paint()..color = EditorPalette.playhead,
+    );
   }
 
   @override

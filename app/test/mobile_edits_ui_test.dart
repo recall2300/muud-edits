@@ -64,6 +64,24 @@ Future<void> _tapTool(WidgetTester tester, String label) async {
 
 void main() {
   group('상단 바', () {
+    testWidgets('상단 바는 48px, 트랜스포트는 44px 의 블랙 한 줄이다', (
+      WidgetTester tester,
+    ) async {
+      await _pumpPhone(tester);
+
+      expect(tester.getSize(find.byKey(editorTopBarKey)).height, 48);
+      expect(tester.getSize(find.byKey(editorTransportKey)).height, 44);
+      // 두 바는 회색 패널이 아니라 블랙 바탕이다.
+      final Container bar = tester.widget<Container>(
+        find.byKey(editorTopBarKey),
+      );
+      expect(bar.color, EditorSurfaces.chrome);
+      // 미리보기 캔버스는 상단 바 아래에서 좌우 여백 없이 시작한다.
+      final Rect preview = tester.getRect(find.byKey(previewPaneKey));
+      expect(preview.left, 0);
+      expect(preview.width, 390);
+    });
+
     testWidgets('프로젝트 이름·해상도 배지·내보내기가 한 줄에 있다', (WidgetTester tester) async {
       await _pumpPhone(tester);
 
@@ -99,7 +117,8 @@ void main() {
       expect(find.byTooltip('되돌리기'), findsOneWidget);
       expect(find.byTooltip('다시 적용'), findsOneWidget);
       expect(find.byTooltip('재생'), findsOneWidget);
-      expect(find.text('00:00:00.000 / 00:00:04.000'), findsOneWidget);
+      // Edits 처럼 밀리초 없이 현재/전체를 한 줄로(00:00 / 00:04).
+      expect(find.text('00:00 / 00:04'), findsOneWidget);
       expect(find.byTooltip('전체화면'), findsOneWidget);
       expect(find.byTooltip('축소'), findsNothing);
 
@@ -299,21 +318,31 @@ void main() {
   });
 
   group('슬림 타임라인', () {
-    test('좁은 레일은 48px이고 토글이 레일 안에 있다', () {
+    test('좁은 레일은 32px이고 트랙 배지는 레일 안에 있다', () {
       final TimelineMetrics metrics = TimelineMetrics(
         width: 390,
         height: 220,
         durationMs: 4000,
         trackCount: 3,
-        railWidth: 48,
+        railWidth: 32,
         compact: true,
       );
-      expect(metrics.laneLeft, 48);
-      for (final TrackToggle toggle in TrackToggle.values) {
-        final Rect rect = metrics.toggleRect(0, toggle);
-        expect(rect.right, lessThanOrEqualTo(metrics.laneLeft));
+      expect(metrics.laneLeft, 32);
+      for (int index = 0; index < 3; index++) {
+        final Rect badge = metrics.railBadgeRect(index);
+        expect(badge.left, greaterThanOrEqualTo(0));
+        expect(badge.right, lessThanOrEqualTo(metrics.laneLeft));
+        // 배지는 행 높이를 꽉 채우지 않는다(클립이 주인공).
+        expect(badge.height, lessThan(metrics.laneRect(index).height));
+        if (index > 0) {
+          expect(
+            badge.overlaps(metrics.railBadgeRect(index - 1)),
+            isFalse,
+            reason: '트랙 배지는 서로 겹치지 않는다',
+          );
+        }
       }
-      // 클립이 차지하는 가로 폭이 넓어졌다(112 → 48 레일).
+      // 클립이 차지하는 가로 폭이 넓어졌다(112 → 32 레일).
       final TimelineMetrics wide = TimelineMetrics(
         width: 390,
         height: 220,
@@ -321,6 +350,61 @@ void main() {
         trackCount: 3,
       );
       expect(metrics.contentWidth, greaterThan(wide.contentWidth));
+    });
+
+    testWidgets('트랙 배지를 누르면 트랙 메뉴가 열리고 음소거할 수 있다', (
+      WidgetTester tester,
+    ) async {
+      rustCore = const RustCoreLoadResult(loadedFrom: 'test');
+      final EditorController controller = EditorController(
+        bridge: FakeCoreBridge(),
+        media: FakeMediaPlatformBridge(),
+      );
+      addTearDown(controller.dispose);
+      await controller.bootstrap();
+      await controller.addMediaClip(
+        sourcePath: '/a.mp4',
+        kind: 'video',
+        startMs: 0,
+        endMs: 4000,
+        sourceDurationMs: 4000,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildEditorTheme(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 390,
+              height: 220,
+              child: TimelineView(controller: controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final EditorState state = controller.state!;
+      final TimelineMetrics metrics = TimelineMetrics(
+        width: 390,
+        height: 220,
+        durationMs: state.durationMs,
+        trackCount: state.tracks.length,
+        railWidth: 32,
+        compact: true,
+      );
+      final Rect view = tester.getRect(find.byType(TimelineView));
+      await tester.tapAt(view.topLeft + metrics.railBadgeRect(0).center);
+      await tester.pumpAndSettle();
+
+      expect(find.text('음소거'), findsOneWidget);
+      expect(find.text('숨김'), findsOneWidget);
+      expect(find.text('잠금'), findsOneWidget);
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(controller.error, isNull);
+      expect(controller.state!.tracks.first.muted, isTrue);
     });
 
     testWidgets('비디오 트랙 끝의 + 를 누르면 클립 추가 콜백이 불린다', (
@@ -365,7 +449,7 @@ void main() {
         height: 200,
         durationMs: state.durationMs,
         trackCount: state.tracks.length,
-        railWidth: 48,
+        railWidth: 32,
         compact: true,
       );
       final Rect rect = timelineAddClipRect(state, metrics);

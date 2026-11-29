@@ -33,29 +33,27 @@ class PreviewPanel extends StatelessWidget {
       );
     }
 
-    // 캔버스는 카드가 아니라 작업면이다. 1px 테두리와 낮은 반경만 남기고
-    // 주변은 content line 에 맞춘 여백으로 비운다(영상 색 판단을 방해하지 않게).
+    // 캔버스는 카드가 아니라 작업면이다. Edits 처럼 좁은 화면에서는 영상이
+    // 화면 폭을 꽉 차고(테두리·사이 여백 없이) 바로 상단에 붙는다.
+    // 넓은 화면에서만 주변을 넉넉히 비우고 모서리를 둥글게 깎는다.
+    final bool compact =
+        MediaQuery.sizeOf(context).width < EditorBreakpoints.compact;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        EditorSpacing.contentLine,
-        EditorSpacing.md,
-        EditorSpacing.contentLine,
-        EditorSpacing.sm,
-      ),
+      padding: compact
+          ? const EdgeInsets.only(top: EditorSpacing.xs)
+          : const EdgeInsets.fromLTRB(
+              EditorSpacing.xl,
+              EditorSpacing.md,
+              EditorSpacing.xl,
+              EditorSpacing.md,
+            ),
       child: Center(
         child: AspectRatio(
           aspectRatio: state.aspectRatio,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xFF07070A),
-              borderRadius: EditorRadius.mdAll,
-              border: Border.all(
-                color: EditorSurfaces.divider,
-                width: EditorStroke.hairline,
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: EditorRadius.mdAll,
+          child: ClipRRect(
+            borderRadius: compact ? BorderRadius.zero : EditorRadius.lgAll,
+            child: ColoredBox(
+              color: EditorPalette.background,
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
@@ -64,13 +62,6 @@ class PreviewPanel extends StatelessWidget {
                     valueListenable: engine.position,
                     builder: (BuildContext context, int playhead, Widget? _) =>
                         _OverlayLayer(state: state, playheadMs: playhead),
-                  ),
-                  Positioned(
-                    right: EditorSpacing.sm,
-                    top: EditorSpacing.sm,
-                    child: _Badge(
-                      text: '${state.width}x${state.height} · ${state.fps}fps',
-                    ),
                   ),
                   if (engine.error != null)
                     Positioned(
@@ -306,27 +297,6 @@ class _Notice extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.5),
-        borderRadius: EditorRadius.smAll,
-      ),
-      child: Text(
-        text,
-        style: EditorText.numeric.copyWith(fontSize: 10, color: EditorText.secondary),
       ),
     );
   }

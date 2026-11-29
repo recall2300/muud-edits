@@ -754,3 +754,19 @@ String formatTimecode(int ms) {
   String pad(int value, int width) => value.toString().padLeft(width, '0');
   return '${pad(hours, 2)}:${pad(minutes, 2)}:${pad(seconds, 2)}.${pad(millis, 3)}';
 }
+
+/// `ms`를 짧은 재생 시간으로: `00:15`(1시간 미만) 또는 `1:00:15`.
+///
+/// 모바일 트랜스포트처럼 한 줄에 현재/전체를 같이 보여 줄 때 쓴다(밀리초는
+/// 판단에 도움이 되지 않고 자리만 차지한다).
+String formatCompactTimecode(int ms) {
+  final int total = ms < 0 ? 0 : ms;
+  final int hours = total ~/ 3600000;
+  final int minutes = (total % 3600000) ~/ 60000;
+  final int seconds = (total % 60000) ~/ 1000;
+  String pad(int value, int width) => value.toString().padLeft(width, '0');
+  if (hours > 0) {
+    return '$hours:${pad(minutes, 2)}:${pad(seconds, 2)}';
+  }
+  return '${pad(minutes, 2)}:${pad(seconds, 2)}';
+}

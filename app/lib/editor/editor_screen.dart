@@ -424,7 +424,7 @@ class _EditorScreenState extends State<EditorScreen> {
     _pauseForEdit();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: EditorSurfaces.panel,
+      backgroundColor: EditorSurfaces.overlay,
       isScrollControlled: true,
       builder: (BuildContext context) => _SubtitlesSheet(controller: _controller),
     );
@@ -435,7 +435,7 @@ class _EditorScreenState extends State<EditorScreen> {
     unawaited(_controller.prepareExport());
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: EditorSurfaces.panel,
+      backgroundColor: EditorSurfaces.overlay,
       isScrollControlled: true,
       builder: (BuildContext context) {
         return _ExportSheet(controller: _controller);
@@ -573,30 +573,22 @@ class _EditorScreenState extends State<EditorScreen> {
 
   // ------------------------------------------------------------- 모바일 상단 바
 
-  /// Meta Edits 스타일 모바일 상단 바.
+  /// Meta Edits 스타일 모바일 상단 바(48px, 블랙).
   ///
   /// 왼쪽: 프로젝트 메뉴(새로 만들기·열기·저장).
   /// 가운데: 프로젝트 이름(탭하면 이름 변경) + 미저장 점.
-  /// 오른쪽: 해상도 배지(`1080p`) + 보라색 내보내기 버튼 — 화면에서 유일한 primary.
+  /// 오른쪽: 해상도 알약(`1080p`) + 흰 알약형 내보내기 — 화면에서 유일한 primary.
   Widget _buildMobileTopBar(BuildContext context, ProjectSummary? summary) {
     final String name = summary?.name ?? 'muud-edits';
     final bool dirty = summary?.dirty ?? false;
     return Container(
       key: editorTopBarKey,
-      height: 56,
+      height: 48,
       padding: const EdgeInsets.only(
         left: EditorSpacing.xs,
         right: EditorSpacing.sm,
       ),
-      decoration: const BoxDecoration(
-        color: EditorSurfaces.panel,
-        border: Border(
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
-      ),
+      color: EditorSurfaces.chrome,
       child: Row(
         children: <Widget>[
           _ProjectMenu(
@@ -623,16 +615,16 @@ class _EditorScreenState extends State<EditorScreen> {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: EditorText.lead,
+                        style: EditorText.title,
                       ),
                     ),
                     if (dirty) ...<Widget>[
-                      const SizedBox(width: EditorSpacing.sm),
+                      const SizedBox(width: 6),
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 5,
+                        height: 5,
                         decoration: const BoxDecoration(
-                          color: EditorSurfaces.accent,
+                          color: EditorText.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -644,28 +636,31 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
           Container(
             key: qualityBadgeKey,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: EditorSurfaces.raised,
-              borderRadius: EditorRadius.smAll,
-              border: Border.all(
-                color: EditorSurfaces.divider,
-                width: EditorStroke.hairline,
-              ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: const BoxDecoration(
+              color: EditorSurfaces.veil,
+              borderRadius: EditorRadius.pillAll,
             ),
             child: Text(
               _controller.qualityLabel,
-              style: EditorText.numeric.copyWith(fontSize: 10),
+              style: EditorText.numeric.copyWith(
+                fontSize: 10,
+                color: EditorText.secondary,
+              ),
             ),
           ),
           const SizedBox(width: EditorSpacing.sm),
           FilledButton.icon(
             onPressed: _controller.ready ? _openExportSheet : null,
-            icon: const Icon(Icons.ios_share, size: 15),
+            icon: const Icon(Icons.ios_share, size: 14),
             label: const Text('내보내기'),
             style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 38),
-              padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.md),
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              textStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -697,13 +692,13 @@ class _EditorScreenState extends State<EditorScreen> {
         tooltip: summary?.undoLabel == null
             ? '되돌리기'
             : '되돌리기 (${summary?.undoLabel})',
-        icon: Icons.undo,
+        icon: Icons.undo_rounded,
         density: density,
         onPressed: (summary?.canUndo ?? false) ? _controller.undo : null,
       ),
       _BarIconButton(
         tooltip: '다시 적용',
-        icon: Icons.redo,
+        icon: Icons.redo_rounded,
         density: density,
         onPressed: (summary?.canRedo ?? false) ? _controller.redo : null,
       ),
@@ -723,13 +718,17 @@ class _EditorScreenState extends State<EditorScreen> {
             width: density.minTarget,
             height: density.minTarget,
           ),
-          icon: const Icon(Icons.ios_share, size: 20),
+          icon: const Icon(Icons.ios_share, size: 18),
         )
       else
         FilledButton.icon(
           onPressed: _controller.ready ? _openExportSheet : null,
-          icon: const Icon(Icons.ios_share, size: 16),
+          icon: const Icon(Icons.ios_share, size: 15),
           label: const Text('내보내기'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 34),
+            padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.lg),
+          ),
         ),
     ];
 
@@ -740,32 +739,24 @@ class _EditorScreenState extends State<EditorScreen> {
 
     return Container(
       key: editorTopBarKey,
-      height: compact ? 56 : 58,
+      height: compact ? 52 : 56,
       padding: const EdgeInsets.only(
         left: EditorSpacing.lg,
         right: EditorSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: EditorSurfaces.panel,
-        border: Border(
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
-      ),
+      color: EditorSurfaces.chrome,
       child: Row(
         children: <Widget>[
           Container(
-            width: 30,
-            height: 30,
+            width: 26,
+            height: 26,
             decoration: const BoxDecoration(
-              color: EditorSurfaces.accentSoft,
+              color: EditorSurfaces.veil,
               borderRadius: EditorRadius.smAll,
             ),
             child: const Icon(
               Icons.movie_filter_outlined,
-              size: 18,
+              size: 16,
               color: EditorText.primary,
             ),
           ),
@@ -782,16 +773,16 @@ class _EditorScreenState extends State<EditorScreen> {
                         summary?.name ?? 'muud-edits',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: EditorText.lead,
+                        style: EditorText.title,
                       ),
                     ),
                     if (summary != null && summary.dirty) ...<Widget>[
-                      const SizedBox(width: EditorSpacing.sm),
+                      const SizedBox(width: 6),
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 5,
+                        height: 5,
                         decoration: const BoxDecoration(
-                          color: EditorSurfaces.accent,
+                          color: EditorText.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -816,86 +807,86 @@ class _EditorScreenState extends State<EditorScreen> {
 
   // ---------------------------------------------------------------- transport
 
-  /// 모바일 트랜스포트 한 줄: 왼쪽 되돌리기/다시 적용, 가운데 재생 + 현재/전체 시간,
-  /// 오른쪽 전체화면. 줌 바는 없어졌다(타임라인은 핀치 줌).
+  /// 모바일 트랜스포트 한 줄(44px, 블랙): 왼쪽 타임코드, 가운데 재생,
+  /// 오른쪽 되돌리기·다시 적용·전체화면. 회색 막대 대신 영상 위에 바로 얹힌다.
   Widget _buildMobileTransport(BuildContext context) {
     final ProjectSummary? summary = _controller.state?.summary;
-    const EditorDensity density = EditorDensity.touch;
+    const EditorDensity density = EditorDensity.transport;
 
     return Container(
       key: editorTransportKey,
-      height: 52,
+      height: 44,
+      color: EditorSurfaces.chrome,
       padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.xs),
-      decoration: const BoxDecoration(
-        color: EditorSurfaces.panel,
-        border: Border(
-          top: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
-      ),
-      child: Row(
+      child: Stack(
+        alignment: Alignment.center,
         children: <Widget>[
-          _BarIconButton(
-            tooltip: '되돌리기',
-            icon: Icons.undo,
-            density: density,
-            iconSize: 20,
-            onPressed: (summary?.canUndo ?? false) ? _controller.undo : null,
-          ),
-          _BarIconButton(
-            tooltip: '다시 적용',
-            icon: Icons.redo,
-            density: density,
-            iconSize: 20,
-            onPressed: (summary?.canRedo ?? false) ? _controller.redo : null,
-          ),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                _BarIconButton(
-                  tooltip: _playing ? '일시정지' : '재생',
-                  icon: _playing
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled,
-                  density: density,
-                  iconSize: 34,
-                  color: EditorSurfaces.accent,
-                  onPressed: _controller.ready ? _togglePlay : null,
-                ),
-                const SizedBox(width: EditorSpacing.xs),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _engine.position,
-                      builder:
-                          (BuildContext context, int playheadMs, Widget? _) {
-                            return Text(
-                              '${formatTimecode(playheadMs)} / '
-                              '${formatTimecode(_controller.durationMs)}',
-                              style: EditorText.numeric.copyWith(fontSize: 11),
-                            );
-                          },
-                    ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: EditorSpacing.sm),
+              child: SizedBox(
+                width: 96,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _engine.position,
+                    builder: (BuildContext context, int playheadMs, Widget? _) {
+                      return Text(
+                        '${formatCompactTimecode(playheadMs)} / '
+                        '${formatCompactTimecode(_controller.durationMs)}',
+                        style: EditorText.numeric.copyWith(
+                          fontSize: 11.5,
+                          color: EditorText.secondary,
+                        ),
+                      );
+                    },
                   ),
                 ),
-              ],
+              ),
             ),
           ),
           _BarIconButton(
-            tooltip: '전체화면',
-            icon: Icons.fullscreen,
+            tooltip: _playing ? '일시정지' : '재생',
+            icon: _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             density: density,
-            iconSize: 22,
-            onPressed: () => setState(() => _previewFullscreen = true),
+            iconSize: 30,
+            color: EditorText.primary,
+            onPressed: _controller.ready ? _togglePlay : null,
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _BarIconButton(
+                  tooltip: '되돌리기',
+                  icon: Icons.undo_rounded,
+                  density: density,
+                  iconSize: 19,
+                  onPressed: (summary?.canUndo ?? false)
+                      ? _controller.undo
+                      : null,
+                ),
+                _BarIconButton(
+                  tooltip: '다시 적용',
+                  icon: Icons.redo_rounded,
+                  density: density,
+                  iconSize: 19,
+                  onPressed: (summary?.canRedo ?? false)
+                      ? _controller.redo
+                      : null,
+                ),
+                _BarIconButton(
+                  tooltip: '전체화면',
+                  icon: Icons.fullscreen_rounded,
+                  density: density,
+                  iconSize: 21,
+                  onPressed: () => setState(() => _previewFullscreen = true),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -913,7 +904,7 @@ class _EditorScreenState extends State<EditorScreen> {
       children: <Widget>[
         _BarIconButton(
           tooltip: '한 프레임 뒤로',
-          icon: Icons.skip_previous,
+          icon: Icons.skip_previous_rounded,
           density: density,
           onPressed: () {
             _engine.pause();
@@ -922,15 +913,15 @@ class _EditorScreenState extends State<EditorScreen> {
         ),
         _BarIconButton(
           tooltip: _playing ? '일시정지' : '재생',
-          icon: _playing ? Icons.pause_circle_filled : Icons.play_circle_filled,
+          icon: _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
           density: density,
           iconSize: density.iconSize + 8,
-          color: EditorSurfaces.accent,
+          color: EditorText.primary,
           onPressed: _controller.ready ? _togglePlay : null,
         ),
         _BarIconButton(
           tooltip: '한 프레임 앞으로',
-          icon: Icons.skip_next,
+          icon: Icons.skip_next_rounded,
           density: density,
           onPressed: () {
             _engine.pause();
@@ -1026,21 +1017,9 @@ class _EditorScreenState extends State<EditorScreen> {
 
     return Container(
       key: editorTransportKey,
-      height: 52,
+      height: 48,
       padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.sm),
-      decoration: const BoxDecoration(
-        color: EditorSurfaces.panel,
-        border: Border(
-          top: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
-      ),
+      color: EditorSurfaces.chrome,
       child: Row(
         children: <Widget>[
           playCluster,
@@ -1269,15 +1248,7 @@ class _MessageBar extends StatelessWidget {
         : EditorSurfaces.success;
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: const Border(
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
-      ),
+      color: EditorSurfaces.panel,
       padding: const EdgeInsets.fromLTRB(
         EditorSpacing.contentLine,
         EditorSpacing.sm,
@@ -1285,18 +1256,22 @@ class _MessageBar extends StatelessWidget {
         EditorSpacing.sm,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Icon(
-            isError ? Icons.error_outline : Icons.check_circle_outline,
-            size: 15,
-            color: color,
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: EditorSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: EditorText.body.copyWith(color: color),
+              style: EditorText.body.copyWith(
+                color: isError
+                    ? EditorSurfaces.danger
+                    : EditorText.secondary,
+              ),
             ),
           ),
           if (onRetry != null)
@@ -1309,9 +1284,34 @@ class _MessageBar extends StatelessWidget {
             onPressed: onClose,
             iconSize: 15,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_rounded),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 시트 상단의 작은 손잡이(Edits 의 바텀 시트).
+///
+/// 테마에서 showDragHandle 을 꺼 두고 시트 내용 맨 위에 직접 둔다.
+/// (시트마다 제목 줄과 겹치지 않게 여백을 조절할 수 있다.)
+class _SheetGrabber extends StatelessWidget {
+  const _SheetGrabber();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: EditorSpacing.sm),
+      child: Center(
+        child: Container(
+          width: 36,
+          height: 4,
+          decoration: const BoxDecoration(
+            color: Color(0x38FFFFFF),
+            borderRadius: EditorRadius.pillAll,
+          ),
+        ),
       ),
     );
   }
@@ -1344,21 +1344,21 @@ class _ExportSheet extends StatelessWidget {
               padding: const EdgeInsets.only(
                 left: EditorSpacing.contentLine,
                 right: EditorSpacing.contentLine,
-                top: EditorSpacing.lg,
+                top: EditorSpacing.md,
                 bottom: EditorSpacing.xl,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  const _SheetGrabber(),
                   const Text('내보내기 계획', style: EditorText.display),
                   const SizedBox(height: EditorSpacing.xs),
                   const Text(
                     '워터마크 없음 · 하드웨어 인코더 우선',
                     style: EditorText.caption,
                   ),
-                  const SizedBox(height: EditorSpacing.md),
-                  const Divider(height: EditorStroke.hairline, thickness: 1),
+                  const SizedBox(height: EditorSpacing.sm),
                   EditorSection(
                     title: '플랫폼',
                     meta: controller.exportPlatform,
@@ -1640,7 +1640,8 @@ class _ExportLimitNote extends StatelessWidget {
 
 /// 빈 프로젝트에서 처음 켠 사용자가 바로 시작할 수 있게 하는 안내 화면.
 ///
-/// 프리뷰 자리를 대신 채우며, 첫 화면에서 눈에 띄는 단일 행동(영상 추가)을 준다.
+/// Edits 의 빈 상태처럼 **하나의 큰 미디어 타일**을 화면 중심에 두고, 보조 행동은
+/// 그 아래 알약 칩으로 내린다. 버튼을 나열하지 않고 "먼저 이것" 하나만 강조한다.
 class _StartView extends StatelessWidget {
   const _StartView({
     required this.onAddMedia,
@@ -1660,94 +1661,171 @@ class _StartView extends StatelessWidget {
         MediaQuery.sizeOf(context).width < EditorBreakpoints.compact;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: EditorSpacing.xl,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? EditorSpacing.lg : EditorSpacing.xl,
           vertical: EditorSpacing.lg,
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Center(
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                    color: EditorSurfaces.accentSoft,
-                    borderRadius: EditorRadius.mdAll,
-                  ),
-                  child: const Icon(
-                    Icons.movie_filter_outlined,
-                    color: EditorText.primary,
-                    size: 28,
-                  ),
-                ),
-              ),
-              const SizedBox(height: EditorSpacing.lg),
               const Text(
                 '새 프로젝트가 준비됐어요',
                 textAlign: TextAlign.center,
                 style: EditorText.display,
               ),
-              const SizedBox(height: EditorSpacing.sm),
+              const SizedBox(height: EditorSpacing.xs),
               const Text(
-                '영상을 고르면 길이·해상도를 읽어 타임라인에 놓습니다.\n'
-                '자르고, 자막을 얹고, 워터마크 없이 내보내세요.',
+                '영상을 고르면 길이·해상도를 읽어 타임라인에 놓습니다',
                 textAlign: TextAlign.center,
-                style: EditorText.body,
+                style: EditorText.caption,
               ),
-              const SizedBox(height: EditorSpacing.xl),
-              FilledButton.icon(
-                onPressed: onAddMedia,
-                icon: const Icon(Icons.video_call_outlined, size: 18),
-                label: const Text('영상 · 사진 추가'),
-                style: FilledButton.styleFrom(
-                  minimumSize: Size.fromHeight(compact ? 48 : 44),
-                ),
+              const SizedBox(height: EditorSpacing.lg),
+              _StartHero(
+                compact: compact,
+                onTap: onAddMedia,
               ),
-              const SizedBox(height: EditorSpacing.sm),
+              const SizedBox(height: EditorSpacing.md),
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onAddText,
-                      icon: const Icon(Icons.title, size: 16),
-                      label: const Text('텍스트'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(0, compact ? 48 : 36),
-                      ),
+                    child: _StartChip(
+                      icon: Icons.title_rounded,
+                      label: '텍스트',
+                      onTap: onAddText,
                     ),
                   ),
                   const SizedBox(width: EditorSpacing.sm),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onAddSubtitle,
-                      icon: const Icon(Icons.subtitles_outlined, size: 16),
-                      label: const Text('자막'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(0, compact ? 48 : 36),
-                      ),
+                    child: _StartChip(
+                      icon: Icons.subtitles_outlined,
+                      label: '자막',
+                      onTap: onAddSubtitle,
                     ),
                   ),
                   const SizedBox(width: EditorSpacing.sm),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onExport,
-                      icon: const Icon(Icons.ios_share, size: 16),
-                      label: const Text('내보내기'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(0, compact ? 48 : 36),
-                      ),
+                    child: _StartChip(
+                      icon: Icons.ios_share,
+                      label: '내보내기',
+                      onTap: onExport,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: EditorSpacing.lg),
-              const Divider(height: EditorStroke.hairline, thickness: 1),
-              const SizedBox(height: EditorSpacing.md),
+              const SizedBox(height: EditorSpacing.xl),
               const _StepHints(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 빈 상태의 하나짜리 큰 행동 — 영상·사진 추가 타일.
+class _StartHero extends StatelessWidget {
+  const _StartHero({required this.compact, required this.onTap});
+
+  final bool compact;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool ready = onTap != null;
+    return Material(
+      color: EditorSurfaces.panel,
+      borderRadius: EditorRadius.xlAll,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.white.withValues(alpha: 0.06),
+        highlightColor: Colors.white.withValues(alpha: 0.04),
+        child: Container(
+          height: compact ? 188 : 164,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Color(0xFF1C1C1F), Color(0xFF111113)],
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: ready ? 0.10 : 0.05),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 28,
+                  color: ready ? EditorText.primary : EditorText.tertiary,
+                ),
+              ),
+              const SizedBox(height: EditorSpacing.md),
+              Text(
+                '영상 · 사진 추가',
+                style: EditorText.lead.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: EditorSpacing.xxs),
+              const Text('갤러리에서 고르기', style: EditorText.caption),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 빈 상태의 보조 행동(알약 칩).
+class _StartChip extends StatelessWidget {
+  const _StartChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: EditorSurfaces.panel,
+      borderRadius: EditorRadius.pillAll,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 16,
+                color: onTap == null ? EditorText.tertiary : EditorText.secondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: EditorText.label.copyWith(
+                  color: onTap == null
+                      ? EditorText.tertiary
+                      : EditorText.primary,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
@@ -1778,17 +1856,18 @@ class _StepHints extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Container(
-                  width: 18,
-                  height: 18,
+                  width: 16,
+                  height: 16,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: EditorSurfaces.raised,
-                    borderRadius: EditorRadius.smAll,
+                    color: EditorSurfaces.veil,
+                    shape: BoxShape.circle,
                   ),
                   child: Text(
                     number,
-                    style: EditorText.caption.copyWith(
+                    style: EditorText.tick.copyWith(
                       fontWeight: FontWeight.w700,
+                      color: EditorText.secondary,
                     ),
                   ),
                 ),
@@ -1829,13 +1908,14 @@ class _SubtitlesSheet extends StatelessWidget {
               padding: const EdgeInsets.only(
                 left: EditorSpacing.contentLine,
                 right: EditorSpacing.contentLine,
-                top: EditorSpacing.lg,
+                top: EditorSpacing.md,
                 bottom: EditorSpacing.lg,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  const _SheetGrabber(),
                   Row(
                     children: <Widget>[
                       Expanded(
@@ -1866,7 +1946,6 @@ class _SubtitlesSheet extends StatelessWidget {
                     style: EditorText.caption,
                   ),
                   const SizedBox(height: EditorSpacing.md),
-                  const Divider(height: EditorStroke.hairline, thickness: 1),
                   if (subtitles.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: EditorSpacing.xl),

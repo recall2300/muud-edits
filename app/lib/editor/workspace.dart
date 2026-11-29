@@ -44,7 +44,7 @@ class EditorWorkspace extends StatefulWidget {
     required this.timeline,
     required this.inspectorBuilder,
     this.compactFooter,
-    this.initialTimelineHeight = 206,
+    this.initialTimelineHeight = 216,
     this.initialInspectorWidth = 320,
   });
 
@@ -75,7 +75,7 @@ class EditorWorkspace extends StatefulWidget {
 }
 
 class _EditorWorkspaceState extends State<EditorWorkspace> {
-  static const double _transportHeight = 52;
+  static const double _transportHeight = 48;
   static const double _handleExtent = 10;
   static const double _minTimelineHeight = 150;
   static const double _minPreviewHeight = 160;
@@ -163,15 +163,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                 Container(
                   key: inspectorSidePanelKey,
                   width: panelWidth,
-                  decoration: const BoxDecoration(
-                    color: EditorSurfaces.panel,
-                    border: Border(
-                      left: BorderSide(
-                        color: EditorSurfaces.divider,
-                        width: EditorStroke.hairline,
-                      ),
-                    ),
-                  ),
+                  color: EditorSurfaces.panel,
                   child: widget.inspectorBuilder(_closeInspector),
                 ),
               ],
@@ -208,7 +200,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
     // 하단에는 스크롤 툴바(+인라인 패널)가 붙는다.
     final double maxTimelineHeight = math.max(
       120,
-      constraints.maxHeight * 0.42,
+      math.min(constraints.maxHeight * 0.42, 200),
     );
     final double timelineHeight = _timelineHeight.clamp(
       120,
@@ -293,7 +285,7 @@ class _EditorResizeHandleState extends State<EditorResizeHandle> {
                 height: horizontal ? double.infinity : EditorStroke.hairline,
                 color: _hot
                     ? EditorSurfaces.accent
-                    : EditorSurfaces.divider,
+                    : Colors.transparent,
               ),
             ),
           ),

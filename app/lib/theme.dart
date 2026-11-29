@@ -9,29 +9,51 @@ import 'package:flutter/material.dart';
 class EditorPalette {
   const EditorPalette._();
 
-  static const Color background = Color(0xFF0E0F13);
-  static const Color surface = Color(0xFF16181F);
-  static const Color surfaceHigh = Color(0xFF1E2129);
-  static const Color surfaceRaised = Color(0xFF242835);
-  static const Color outline = Color(0xFF2C3040);
-  static const Color outlineStrong = Color(0xFF3A4055);
-  static const Color accent = Color(0xFF7C5CFF);
-  static const Color accentSoft = Color(0xFF3A2E78);
-  static const Color text = Color(0xFFF2F3F7);
+  /// 순수 블랙 캔버스. 영상 편집기에서 화면 바탕은 영상과 경쟁하면 안 된다.
+  /// (Meta Edits 는 상단 바·타임라인·시트까지 모두 블랙 위에 얹는다.)
+  static const Color background = Color(0xFF000000);
+
+  /// 패널·시트 바닥. 블랙과 구분되되 색기를 갖지 않는 중립 다크 그레이.
+  static const Color surface = Color(0xFF121214);
+
+  /// 패널 안에서 한 단계 올라간 면(입력칸·칩·툴바 버튼).
+  static const Color surfaceHigh = Color(0xFF1C1C1F);
+
+  /// 시트·메뉴(가장 위).
+  static const Color surfaceRaised = Color(0xFF262629);
+
+  static const Color outline = Color(0xFF2E2E33);
+  static const Color outlineStrong = Color(0xFF3D3D44);
+
+  /// 유일한 포인트 컬러. 블랙 위에서 채도가 낮게 읽히는 파랑.
+  static const Color accent = Color(0xFF4E8CFF);
+  static const Color accentSoft = Color(0xFF1B2942);
+
+  static const Color text = Color(0xFFF7F7F8);
 
   /// 본문 보조 텍스트. 예전 `textMuted` 를 그대로 두면 화면 전체가 흐린
   /// 회색이 되므로, 읽어야 하는 보조 정보는 [textSecondary] 를 쓴다.
-  static const Color textSecondary = Color(0xFFC3C8D6);
+  static const Color textSecondary = Color(0xFFD2D4DA);
 
   /// 정말 곁다리인 정보(타임코드·단위·개수)에만 쓰는 3차 텍스트.
-  static const Color textMuted = Color(0xFF9AA1B4);
+  static const Color textMuted = Color(0xFF9AA0AA);
 
-  static const Color playhead = Color(0xFFFF4D6D);
+  /// 1px 경계는 색이 아니라 "빛"이다. 패널을 나누는 선은 8% 흰색.
+  static const Color hairline = Color(0x14FFFFFF);
 
-  static const Color videoTrack = Color(0xFF2D6CDF);
-  static const Color audioTrack = Color(0xFF1F9E77);
-  static const Color overlayTrack = Color(0xFFB65CFF);
-  static const Color subtitleTrack = Color(0xFFE0A100);
+  /// 아주 옅은 표면 하이라이트(칩·버튼의 resting 배경).
+  static const Color veil = Color(0x0AFFFFFF);
+
+  /// 영상 위에 얹는 스크림·오버레이.
+  static const Color scrim = Color(0xB3000000);
+
+  /// 재생 헤드 — Edits 처럼 흰 선.
+  static const Color playhead = Color(0xFFFFFFFF);
+
+  static const Color videoTrack = Color(0xFF6E82A0);
+  static const Color audioTrack = Color(0xFF23A97F);
+  static const Color overlayTrack = Color(0xFF8A6BFF);
+  static const Color subtitleTrack = Color(0xFFE8B33A);
 
   /// 클립 종류별 블록 색.
   static Color forClipKind(String kind) {
@@ -103,12 +125,23 @@ abstract final class EditorRadius {
   static const double sm = 6;
   static const double md = 10;
   static const double lg = 14;
+  static const double xl = 20;
   static const double pill = 999;
+
+  /// 타임라인 클립 모서리(Edits 의 둥근 클립).
+  static const double clip = 8;
 
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
+  static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
+  static const BorderRadius clipAll = BorderRadius.all(Radius.circular(clip));
+  static const BorderRadius pillAll = BorderRadius.all(Radius.circular(pill));
   static const BorderRadius lgTop = BorderRadius.vertical(
     top: Radius.circular(lg),
+  );
+  static const BorderRadius xlTop = BorderRadius.vertical(
+    top: Radius.circular(xl),
   );
 }
 
@@ -130,7 +163,7 @@ abstract final class EditorText {
     color: primary,
     fontSize: 17,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
     height: 1.25,
   );
 
@@ -139,8 +172,17 @@ abstract final class EditorText {
     color: primary,
     fontSize: 15,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.1,
+    letterSpacing: -0.2,
     height: 1.25,
+  );
+
+  /// 상단 바의 프로젝트 이름(한 줄, 말줄임).
+  static const TextStyle title = TextStyle(
+    color: primary,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
+    height: 1.2,
   );
 
   /// 패널 안 섹션 제목.
@@ -155,15 +197,15 @@ abstract final class EditorText {
   /// 본문.
   static const TextStyle body = TextStyle(
     color: secondary,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: FontWeight.w400,
-    height: 1.4,
+    height: 1.45,
   );
 
   /// 강조가 필요한 본문(값·이름).
   static const TextStyle bodyStrong = TextStyle(
     color: primary,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: FontWeight.w600,
     height: 1.35,
   );
@@ -193,6 +235,15 @@ abstract final class EditorText {
     height: 1.3,
   );
 
+  /// 타임라인 눈금처럼 아주 작은 숫자(그리기 전용).
+  static const TextStyle tick = TextStyle(
+    color: tertiary,
+    fontSize: 9,
+    fontWeight: FontWeight.w500,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+    height: 1.1,
+  );
+
   /// 내보내기 명령 같은 고정폭 텍스트.
   static const TextStyle mono = TextStyle(
     fontFamily: 'monospace',
@@ -207,7 +258,7 @@ abstract final class EditorSurfaces {
   /// 타임라인 캔버스·미리보기 바탕.
   static const Color canvas = EditorPalette.background;
 
-  /// 패널·상단 바.
+  /// 패널·시트.
   static const Color panel = EditorPalette.surface;
 
   /// 입력칸·호버 등 패널 안에서 한 단계 올라간 면.
@@ -216,12 +267,30 @@ abstract final class EditorSurfaces {
   /// 시트·메뉴(가장 위).
   static const Color overlay = EditorPalette.surfaceRaised;
 
-  /// 1px 경계선.
-  static const Color divider = EditorPalette.outline;
+  /// 상단 바·트랜스포트. Edits 처럼 블랙에 그대로 얹는다.
+  static const Color chrome = EditorPalette.background;
+
+  /// 칩·알약(pill)의 resting 바탕.
+  static const Color chip = EditorPalette.surfaceHigh;
+
+  /// 칩이 선택됐을 때.
+  static const Color chipSelected = EditorPalette.outline;
+
+  /// 1px 경계선 — 색이 아니라 8% 흰색 빛.
+  static const Color divider = EditorPalette.hairline;
+
+  /// 선명한 중립 회색(핸들·구분선·비활성 트랙).
+  static const Color outline = EditorPalette.outline;
+
+  /// 아주 옅은 표면 하이라이트.
+  static const Color veil = EditorPalette.veil;
+
+  /// 영상 위 스크림.
+  static const Color scrim = EditorPalette.scrim;
 
   static const Color accent = EditorPalette.accent;
   static const Color accentSoft = EditorPalette.accentSoft;
-  static const Color danger = EditorPalette.playhead;
+  static const Color danger = Color(0xFFFF4D5E);
   static const Color success = EditorPalette.audioTrack;
 }
 
@@ -296,6 +365,18 @@ class EditorDensity {
     panelGap: 6,
   );
 
+  /// 모바일 트랜스포트(재생·되돌리기·전체화면) 전용 밀도.
+  ///
+  /// Edits 의 44px 한 줄 바에 맞춰 48dp 대신 44dp 를 최소 타깃으로 쓴다
+  /// (iOS HIG 의 44pt 와 같다). 타임라인·툴바는 여전히 48dp 다.
+  static const EditorDensity transport = EditorDensity(
+    name: 'transport',
+    minTarget: 44,
+    controlHeight: 40,
+    iconSize: 20,
+    panelGap: 4,
+  );
+
   /// 좁은 화면(터치)에서 48dp 타깃을 보장한다.
   static EditorDensity forWidth(double width) =>
       width < EditorBreakpoints.compact ? touch : compact;
@@ -322,10 +403,6 @@ ThemeData buildEditorTheme() {
         error: EditorSurfaces.danger,
       );
 
-  const RoundedRectangleBorder panelShape = RoundedRectangleBorder(
-    borderRadius: EditorRadius.mdAll,
-  );
-
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -347,19 +424,22 @@ ThemeData buildEditorTheme() {
       space: EditorStroke.hairline,
     ),
     iconTheme: const IconThemeData(
-      color: EditorText.secondary,
+      color: EditorText.primary,
       size: 20,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: EditorSurfaces.accent,
-        foregroundColor: EditorText.onAccent,
+        // Edits 의 primary 액션은 흰 알약 + 검정 글자다.
+        backgroundColor: EditorPalette.text,
+        foregroundColor: EditorPalette.background,
         disabledBackgroundColor: EditorPalette.surfaceHigh,
         disabledForegroundColor: EditorText.tertiary,
         minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.md),
-        shape: panelShape,
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.lg),
+        shape: const RoundedRectangleBorder(
+          borderRadius: EditorRadius.pillAll,
+        ),
+        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -371,8 +451,10 @@ ThemeData buildEditorTheme() {
         ),
         minimumSize: const Size(0, 34),
         padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.md),
-        shape: panelShape,
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        shape: const RoundedRectangleBorder(
+          borderRadius: EditorRadius.pillAll,
+        ),
+        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -380,21 +462,23 @@ ThemeData buildEditorTheme() {
         foregroundColor: EditorText.secondary,
         minimumSize: const Size(0, 34),
         padding: const EdgeInsets.symmetric(horizontal: EditorSpacing.sm),
-        shape: panelShape,
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        shape: const RoundedRectangleBorder(
+          borderRadius: EditorRadius.pillAll,
+        ),
+        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: EditorText.secondary,
-        disabledForegroundColor: EditorText.tertiary.withValues(alpha: 0.4),
-        shape: const RoundedRectangleBorder(borderRadius: EditorRadius.smAll),
+        foregroundColor: EditorText.primary,
+        disabledForegroundColor: EditorText.tertiary.withValues(alpha: 0.35),
+        shape: const RoundedRectangleBorder(borderRadius: EditorRadius.pillAll),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: true,
-      fillColor: EditorPalette.background,
+      fillColor: EditorSurfaces.raised,
       hintStyle: EditorText.caption,
       labelStyle: EditorText.caption,
       floatingLabelStyle: EditorText.caption,
@@ -402,93 +486,94 @@ ThemeData buildEditorTheme() {
         horizontal: EditorSpacing.md,
         vertical: 10,
       ),
+      // 카드 테두리 대신 채운 면으로 입력칸을 드러낸다(포커스에서만 포인트).
       border: const OutlineInputBorder(
-        borderRadius: EditorRadius.smAll,
-        borderSide: BorderSide(
-          color: EditorSurfaces.divider,
-          width: EditorStroke.hairline,
-        ),
+        borderRadius: EditorRadius.mdAll,
+        borderSide: BorderSide(color: Colors.transparent, width: 0),
       ),
       enabledBorder: const OutlineInputBorder(
-        borderRadius: EditorRadius.smAll,
+        borderRadius: EditorRadius.mdAll,
         borderSide: BorderSide(
-          color: EditorSurfaces.divider,
+          color: EditorSurfaces.veil,
           width: EditorStroke.hairline,
         ),
       ),
       focusedBorder: const OutlineInputBorder(
-        borderRadius: EditorRadius.smAll,
+        borderRadius: EditorRadius.mdAll,
         borderSide: BorderSide(
           color: EditorSurfaces.accent,
-          width: EditorStroke.hairline,
+          width: 1.5,
         ),
       ),
     ),
     sliderTheme: SliderThemeData(
-      trackHeight: 2,
-      activeTrackColor: EditorSurfaces.accent,
-      inactiveTrackColor: EditorPalette.surfaceRaised,
-      thumbColor: EditorText.primary,
-      overlayColor: EditorSurfaces.accent.withValues(alpha: 0.14),
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+      trackHeight: 3,
+      activeTrackColor: EditorPalette.text,
+      inactiveTrackColor: EditorPalette.outline,
+      thumbColor: EditorPalette.text,
+      overlayColor: EditorPalette.text.withValues(alpha: 0.10),
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
       valueIndicatorTextStyle: EditorText.caption,
+      trackShape: const RoundedRectSliderTrackShape(),
+      // 눈금 점 대신 매끈한 트랙(Edits 식).
+      tickMarkShape: SliderTickMarkShape.noTickMark,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: EditorSurfaces.panel,
+      backgroundColor: EditorSurfaces.overlay,
       surfaceTintColor: Colors.transparent,
-      shape: panelShape,
-      titleTextStyle: EditorText.lead,
+      shape: const RoundedRectangleBorder(borderRadius: EditorRadius.xlAll),
+      titleTextStyle: EditorText.display,
       contentTextStyle: EditorText.body,
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: EditorSurfaces.overlay,
       surfaceTintColor: Colors.transparent,
-      shape: panelShape,
+      elevation: 12,
+      shape: const RoundedRectangleBorder(borderRadius: EditorRadius.lgAll),
       textStyle: EditorText.body,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: EditorSurfaces.overlay,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: EditorSurfaces.overlay,
-      shape: RoundedRectangleBorder(borderRadius: EditorRadius.lgTop),
+      shape: RoundedRectangleBorder(borderRadius: EditorRadius.xlTop),
       showDragHandle: false,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: EditorSurfaces.overlay,
+      backgroundColor: EditorPalette.surfaceRaised,
       contentTextStyle: EditorText.body,
-      actionTextColor: EditorPalette.accent,
-      shape: panelShape,
+      actionTextColor: EditorPalette.text,
+      shape: const RoundedRectangleBorder(borderRadius: EditorRadius.pillAll),
       behavior: SnackBarBehavior.floating,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: EditorSurfaces.accent,
-      linearTrackColor: EditorPalette.surfaceRaised,
+      color: EditorPalette.text,
+      linearTrackColor: EditorPalette.outline,
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: EditorSurfaces.raised,
-      selectedColor: EditorSurfaces.accentSoft,
-      side: const BorderSide(
-        color: EditorSurfaces.divider,
-        width: EditorStroke.hairline,
+      backgroundColor: EditorSurfaces.chip,
+      selectedColor: EditorPalette.text,
+      side: BorderSide.none,
+      shape: const RoundedRectangleBorder(
+        borderRadius: EditorRadius.pillAll,
       ),
-      shape: const RoundedRectangleBorder(borderRadius: EditorRadius.smAll),
-      labelStyle: EditorText.label,
+      labelStyle: EditorText.label.copyWith(fontSize: 12),
+      secondaryLabelStyle: EditorText.label.copyWith(
+        color: EditorPalette.background,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
       showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     ),
     tooltipTheme: const TooltipThemeData(
       decoration: BoxDecoration(
         color: EditorSurfaces.overlay,
         borderRadius: EditorRadius.smAll,
-        border: Border.fromBorderSide(
-          BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
       ),
       textStyle: EditorText.caption,
-      waitDuration: Duration(milliseconds: 500),
+      waitDuration: Duration(milliseconds: 400),
     ),
   );
 }

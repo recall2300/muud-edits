@@ -150,4 +150,43 @@ void main() {
     expect(theme.dividerTheme.thickness, EditorStroke.hairline);
     expect(theme.colorScheme.primary, EditorSurfaces.accent);
   });
+
+  group('Meta Edits 팔레트(v0.1.9)', () {
+    test('캔버스는 순수 블랙, 표면은 색기 없는 중립 다크 그레이 계층', () {
+      expect(EditorSurfaces.canvas, const Color(0xFF000000));
+      // 위로 갈수록 밝아지고, 색기(R=G=B)가 없다.
+      final List<Color> layers = <Color>[
+        EditorSurfaces.panel,
+        EditorSurfaces.raised,
+        EditorSurfaces.overlay,
+      ];
+      for (int index = 0; index < layers.length; index++) {
+        final Color layer = layers[index];
+        final int r = (layer.r * 255).round();
+        final int g = (layer.g * 255).round();
+        final int b = (layer.b * 255).round();
+        // 색기를 갖지 않는다(채널 편차 최대 4/255).
+        expect((r - g).abs(), lessThanOrEqualTo(2));
+        expect((b - g).abs(), lessThanOrEqualTo(4));
+        expect(layer.computeLuminance(), greaterThan(0));
+        if (index > 0) {
+          expect(
+            layer.computeLuminance(),
+            greaterThan(layers[index - 1].computeLuminance()),
+          );
+        }
+      }
+    });
+
+    test('구분선은 불투명 회색 선이 아니라 옅은 흰색 하이라이트다', () {
+      expect(EditorSurfaces.divider.a, lessThan(0.2));
+      expect(EditorSurfaces.divider.r, 1.0);
+      // 상단 바·트랜스포트는 패널이 아니라 블랙에 얹힌다.
+      expect(EditorSurfaces.chrome, EditorPalette.background);
+    });
+
+    test('재생 헤드는 흰색, 선택 테두리도 흰색을 쓴다', () {
+      expect(EditorPalette.playhead, const Color(0xFFFFFFFF));
+    });
+  });
 }

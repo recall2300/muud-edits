@@ -104,7 +104,7 @@ class _MobileToolbarState extends State<MobileToolbar> {
         return Container(
           key: mobileToolbarKey,
           decoration: const BoxDecoration(
-            color: EditorSurfaces.panel,
+            color: EditorSurfaces.chrome,
             border: Border(
               top: BorderSide(
                 color: EditorSurfaces.divider,
@@ -125,6 +125,8 @@ class _MobileToolbarState extends State<MobileToolbar> {
                   onClose: _closePanel,
                 ),
               _buildActionBar(selected),
+              // 제스처 내비게이션 바 아래로 버튼이 깔리지 않게 시스템 인셋을 더한다.
+              SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
             ],
           ),
         );
@@ -182,7 +184,7 @@ class _MobileToolbarState extends State<MobileToolbar> {
           ];
 
     return SizedBox(
-      height: 62,
+      height: 64,
       child: SingleChildScrollView(
         key: mobileToolbarScrollerKey,
         scrollDirection: Axis.horizontal,
@@ -190,7 +192,7 @@ class _MobileToolbarState extends State<MobileToolbar> {
         child: Row(
           children: <Widget>[
             for (int index = 0; index < actions.length; index++) ...<Widget>[
-              if (index > 0) const SizedBox(width: EditorSpacing.xs),
+              if (index > 0) const SizedBox(width: 2),
               actions[index],
             ],
           ],
@@ -337,38 +339,39 @@ class _ToolButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = danger
         ? EditorSurfaces.danger
-        : (selected ? EditorPalette.accent : EditorText.secondary);
+        : (selected ? EditorPalette.text : EditorPalette.textSecondary);
     final Widget button = InkWell(
       key: ValueKey<String>('mobile-tool-$label'),
       onTap: onTap,
-      borderRadius: EditorRadius.smAll,
+      borderRadius: const BorderRadius.all(Radius.circular(12)),
       child: SizedBox(
         width: 60,
-        height: 56,
+        height: 60,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Container(
-              width: 26,
-              height: 24,
+              width: 30,
+              height: 28,
               decoration: BoxDecoration(
                 color: selected
-                    ? EditorSurfaces.accentSoft
+                    ? Colors.white.withValues(alpha: 0.10)
                     : Colors.transparent,
-                borderRadius: EditorRadius.smAll,
+                borderRadius: const BorderRadius.all(Radius.circular(9)),
               ),
-              child: Icon(icon, size: 19, color: color),
+              child: Icon(icon, size: 22, color: color),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
-                height: 1.1,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? EditorPalette.accent : EditorText.secondary,
+                fontSize: 11,
+                height: 1.15,
+                letterSpacing: -0.1,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: color,
               ),
             ),
           ],
@@ -408,26 +411,32 @@ class _InlinePanel extends StatelessWidget {
       MobilePanel.none => '',
     };
     return Container(
-      constraints: const BoxConstraints(maxHeight: 196),
+      constraints: const BoxConstraints(maxHeight: 208),
       decoration: const BoxDecoration(
         color: EditorSurfaces.raised,
-        border: Border(
-          bottom: BorderSide(
-            color: EditorSurfaces.divider,
-            width: EditorStroke.hairline,
-          ),
-        ),
+        borderRadius: EditorRadius.xlTop,
       ),
       padding: const EdgeInsets.fromLTRB(
+        EditorSpacing.lg,
+        EditorSpacing.sm,
         EditorSpacing.md,
-        EditorSpacing.sm,
-        EditorSpacing.sm,
-        EditorSpacing.sm,
+        EditorSpacing.md,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Center(
+            child: Container(
+              width: 32,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: Color(0x38FFFFFF),
+                borderRadius: EditorRadius.pillAll,
+              ),
+            ),
+          ),
+          const SizedBox(height: EditorSpacing.sm),
           Row(
             children: <Widget>[
               Text(title, style: EditorText.section),
@@ -437,7 +446,7 @@ class _InlinePanel extends StatelessWidget {
                 iconSize: 16,
                 visualDensity: VisualDensity.compact,
                 onPressed: onClose,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.close_rounded),
               ),
             ],
           ),
@@ -515,8 +524,13 @@ class _PanelSliderState extends State<_PanelSlider> {
     return Row(
       children: <Widget>[
         SizedBox(
-          width: 56,
-          child: Text(widget.label, style: EditorText.label),
+          width: 64,
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: EditorText.label,
+          ),
         ),
         Expanded(
           child: Slider(
@@ -529,7 +543,7 @@ class _PanelSliderState extends State<_PanelSlider> {
           ),
         ),
         SizedBox(
-          width: 48,
+          width: 52,
           child: Text(
             widget.display,
             textAlign: TextAlign.right,

@@ -4,10 +4,9 @@ import '../theme.dart';
 
 /// 패널 안의 한 구획.
 ///
-/// Astryx 의 "카드 대신 Section + Divider + 하나의 content line" 규칙을 그대로
-/// 옮긴 위젯이다. 테두리 박스로 감싸지 않고, 제목 한 줄과 1px 구분선만으로
-/// 위계를 만든다. 모든 내용은 같은 좌우 기준선([EditorSpacing.contentLine])에
-/// 맞춘다.
+/// Astryx 의 "카드 대신 Section + 하나의 content line" 규칙을 옮긴 위젯이다.
+/// v0.1.9 부터는 1px 선을 쌓지 않고 **여백과 제목 무게**로 구획을 나눈다
+/// (Edits 처럼 화면 전체가 선으로 엮인 표가 아니라 한 장의 편집면으로 읽힌다).
 class EditorSection extends StatelessWidget {
   const EditorSection({
     super.key,
@@ -15,7 +14,7 @@ class EditorSection extends StatelessWidget {
     required this.child,
     this.meta,
     this.trailing,
-    this.showDivider = true,
+    this.showDivider = false,
     this.padding = const EdgeInsets.fromLTRB(
       EditorSpacing.contentLine,
       EditorSpacing.lg,
@@ -82,7 +81,7 @@ class EditorSection extends StatelessWidget {
           ),
         ),
         if (showDivider)
-          const Divider(height: EditorStroke.hairline, thickness: 1),
+          const Divider(height: EditorSpacing.lg, thickness: 1),
       ],
     );
   }
